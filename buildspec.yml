@@ -1,0 +1,27 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin 292217205572.dkr.ecr.us-east-2.amazonaws.com
+      - |
+        set +e
+        aws ecr describe-repositories --repository-names pdf2md-lambda --region us-east-2
+        if [ \$? -ne 0 ]; then
+          echo "Repository not found. Creating..."
+          aws ecr create-repository --repository-name pdf2md-lambda --region us-east-2
+        fi
+        set -e
+  build:
+    commands:
+      - echo "Building Docker image..."
+      - docker build -t pdf2md-lambda .
+      - docker tag pdf2md-lambda:latest 292217205572.dkr.ecr.us-east-2.amazonaws.com/pdf2md-lambda:latest
+      - docker push 292217205572.dkr.ecr.us-east-2.amazonaws.com/pdf2md-lambda:latest
+
+reports:
+  pdf2md-build-report:
+    files:
+      - '*'
+    base-directory: '/tmp'
